@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quiet — Minimal Reminders</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-muted: #f3f1ec;
+      --border: #e8e4dc;
+      --text: #18181b;
+      --text-muted: #71717a;
+      --text-faint: #a1a1aa;
+      --accent: #18181b;
+      --accent-fg: #faf9f6;
+      --danger: #c2410c;
+      --danger-soft: #fff7ed;
+      --tag-personal: #0f766e;
+      --tag-work: #1d4ed8;
+      --tag-health: #b45309;
+      --tag-errands: #6d28d9;
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.04);
+      --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111110;
+      --surface: #1a1a18;
+      --surface-muted: #242421;
+      --border: #2c2c28;
+      --text: #f4f4f0;
+      --text-muted: #a1a19a;
+      --text-faint: #6b6b64;
+      --accent: #f4f4f0;
+      --accent-fg: #111110;
+      --danger: #fb923c;
+      --danger-soft: rgba(251, 146, 60, 0.12);
+      --tag-personal: #2dd4bf;
+      --tag-work: #60a5fa;
+      --tag-health: #fbbf24;
+      --tag-errands: #a78bfa;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 28px 18px 96px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 6px;
+    }
+
+    .brand-title {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      border-color: var(--text-faint);
+    }
+
+    .icon-btn.active {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    /* Filter Pills */
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .filter-pill:hover {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .filter-count {
+      font-size: 11px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Composer */
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.18s ease;
+    }
+
+    .composer:focus-within {
+      border-color: var(--text-faint);
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .composer-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 450;
+      outline: none;
+      font-family: inherit;
+      padding: 4px 0;
+    }
+
+    .composer-input::placeholder {
+      color: var(--text-faint);
+    }
+
+    .add-btn {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-fg);
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 550;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.16s ease, transform 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .add-btn:hover { opacity: 0.9; }
+    .add-btn:active { transform: scale(0.97); }
+
+    .composer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-input {
+      background: var(--surface-muted);
+      border: 1px solid transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .meta-input:focus {
+      border-color: var(--text-faint);
+    }
+
+    /* Reminder List */
+    .list-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .list-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    .reminder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reminder-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: transform 0.16s ease, opacity 0.2s ease, border-color 0.18s ease;
+    }
+
+    .reminder-card:hover {
+      border-color: var(--text-faint);
+    }
+
+    .reminder-card.completed {
+      opacity: 0.58;
+    }
+
+    .check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1.75px solid var(--text-faint);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: var(--accent-fg);
+      transition: all 0.18s ease;
+      padding: 0;
+    }
+
+    .check-circle:hover {
+      border-color: var(--accent);
+    }
+
+    .reminder-card.completed .check-circle {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .reminder-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .reminder-title {
+      font-size: 15px;
+      font-weight: 480;
+      line-height: 1.4;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .reminder-card.completed .reminder-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .reminder-details {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .detail-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .detail-badge.overdue {
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.45;
+      transition: opacity 0.15s ease;
+    }
+
+    .reminder-card:hover .card-actions,
+    .reminder-card:focus-within .card-actions {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .card-actions { opacity: 0.85; }
+    }
+
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mini-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .mini-btn.delete:hover {
+      color: var(--danger);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 10px 0 4px;
+    }
+
+    .empty-sub {
+      font-size: 13px;
+      margin: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent);
+      color: var(--accent-fg);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Edit Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .field-control {
+      width: 100%;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="header">
+      <div>
+        <p class="brand-eyebrow" id="todayDateLabel">Today</p>
+        <h1 class="brand-title">Quiet</h1>
+        <p class="brand-subtitle" id="summaryText">0 reminders remaining</p>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundToggleBtn" type="button" aria-label="Toggle sound" title="Toggle chime">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        </button>
+        <button class="icon-btn" id="notifyBtn" type="button" aria-label="Enable notifications" title="Enable alerts">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle dark mode" title="Switch theme">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="filters" aria-label="Filter reminders">
+      <button class="filter-pill active" data-filter="today" type="button">Today <span class="filter-count" id="countToday">0</span></button>
+      <button class="filter-pill" data-filter="upcoming" type="button">Upcoming <span class="filter-count" id="countUpcoming">0</span></button>
+      <button class="filter-pill" data-filter="all" type="button">All <span class="filter-count" id="countAll">0</span></button>
+      <button class="filter-pill" data-filter="done" type="button">Done <span class="filter-count" id="countDone">0</span></button>
+    </nav>
+
+    <form class="composer" id="composerForm">
+      <div class="composer-row">
+        <input class="composer-input" id="titleInput" type="text" placeholder="Remind me to..." autocomplete="off" required />
+        <button class="add-btn" type="submit">Add</button>
+      </div>
+      <div class="composer-meta">
+        <input class="meta-input" id="dateInput" type="date" aria-label="Due date" />
+        <input class="meta-input" id="timeInput" type="time" aria-label="Due time" />
+        <select class="meta-input" id="tagInput" aria-label="Tag">
+          <option value="personal">Personal</option>
+          <option value="work">Work</option>
+          <option value="health">Health</option>
+          <option value="errands">Errands</option>
+        </select>
+        <select class="meta-input" id="repeatInput" aria-label="Repeat">
+          <option value="none">No repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </div>
+    </form>
+
+    <section class="list-section">
+      <div class="list-header">
+        <span class="list-label" id="listLabel">Today</span>
+        <button class="clear-btn" id="clearDoneBtn" type="button" style="display: none;">Clear completed</button>
+      </div>
+      <div class="reminder-list" id="reminderList"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <form class="modal" id="editForm">
+      <h2 class="modal-title" id="editModalTitle">Edit reminder</h2>
+      <div class="field-group">
+        <label class="field-label" for="editTitle">Title</label>
+        <input class="field-control" id="editTitle" type="text" required />
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="editDate">Date</label>
+          <input class="field-control" id="editDate" type="date" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="editTime">Time</label>
+          <input class="field-control" id="editTime" type="time" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="editTag">Tag</label>
+          <select class="field-control" id="editTag">
+            <option value="personal">Personal</option>
+            <option value="work">Work</option>
+            <option value="health">Health</option>
+            <option value="errands">Errands</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="editRepeat">Repeat</label>
+          <select class="field-control" id="editRepeat">
+            <option value="none">No repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelEditBtn" type="button">Cancel</button>
+        <button class="add-btn" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'quiet_reminders_v1';
+      const PREFS_KEY = 'quiet_prefs_v1';
+
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      const todayStr = getLocalDateStr(0);
+      const tomorrowStr = getLocalDateStr(1);
+
+      const defaultReminders = [
+        { id: 'r1', title: 'Water plants & open blinds', date: todayStr, time: '08:30', tag: 'personal', repeat: 'daily', completed: false, alerted: false },
+        { id: 'r2', title: 'Review weekly priorities', date: todayStr, time: '10:00', tag: 'work', repeat: 'weekly', completed: false, alerted: false },
+        { id: 'r3', title: '20-minute evening walk', date: todayStr, time: '18:30', tag: 'health', repeat: 'daily', completed: false, alerted: false },
+        { id: 'r4', title: 'Pick up coffee beans', date: tomorrowStr, time: '11:00', tag: 'errands', repeat: 'none', completed: false, alerted: false }
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return defaultReminders;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.reminders));
+        } catch (e) {}
+      }
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(PREFS_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { theme: 'light', sound: true };
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+        } catch (e) {}
+      }
+
+      const state = {
+        reminders: loadState(),
+        prefs: loadPrefs(),
+        filter: 'today',
+        editingId: null
+      };
+
+      const el = {
+        todayDateLabel: document.getElementById('todayDateLabel'),
+        summaryText: document.getElementById('summaryText'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        notifyBtn: document.getElementById('notifyBtn'),
+        composerForm: document.getElementById('composerForm'),
+        titleInput: document.getElementById('titleInput'),
+        dateInput: document.getElementById('dateInput'),
+        timeInput: document.getElementById('timeInput'),
+        tagInput: document.getElementById('tagInput'),
+        repeatInput: document.getElementById('repeatInput'),
+        reminderList: document.getElementById('reminderList'),
+        listLabel: document.getElementById('listLabel'),
+        clearDoneBtn: document.getElementById('clearDoneBtn'),
+        countToday: document.getElementById('countToday'),
+        countUpcoming: document.getElementById('countUpcoming'),
+        countAll: document.getElementById('countAll'),
+        countDone: document.getElementById('countDone'),
+        toast: document.getElementById('toast'),
+        editModalBackdrop: document.getElementById('editModalBackdrop'),
+        editForm: document.getElementById('editForm'),
+        editTitle: document.getElementById('editTitle'),
+        editDate: document.getElementById('editDate'),
+        editTime: document.getElementById('editTime'),
+        editTag: document.getElementById('editTag'),
+        editRepeat: document.getElementById('editRepeat'),
+        cancelEditBtn: document.getElementById('cancelEditBtn')
+      };
+
+      el.dateInput.value = todayStr;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('show');
+        }, 2600);
+      }
+
+      function playChime() {
+        if (!state.prefs.sound) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.23);
+        } catch (e) {}
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.prefs.theme);
+        el.soundToggleBtn.classList.toggle('active', state.prefs.sound);
+      }
+
+      function formatDisplayDate(dateStr) {
+        if (!dateStr) return '';
+        if (dateStr === todayStr) return 'Today';
+        if (dateStr === tomorrowStr) return 'Tomorrow';
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      }
+
+      function formatDisplayTime(timeStr) {
+        if (!timeStr) return '';
+        const [h, m] = timeStr.split(':').map(Number);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const hr = h % 12 || 12;
+        return `${hr}:${String(m).padStart(2, '0')} ${ampm}`;
+      }
+
+      function isOverdue(r) {
+        if (r.completed || !r.date) return false;
+        if (r.date < todayStr) return true;
+        if (r.date === todayStr && r.time) {
+          const now = new Date();
+          const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          return r.time < nowTime;
+        }
+        return false;
+      }
+
+      function addDays(dateStr, days) {
+        const base = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+        base.setDate(base.getDate() + days);
+        const y = base.getFullYear();
+        const m = String(base.getMonth() + 1).padStart(2, '0');
+        const d = String(base.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      const tagColors = {
+        personal: 'var(--tag-personal)',
+        work: 'var(--tag-work)',
+        health: 'var(--tag-health)',
+        errands: 'var(--tag-errands)'
+      };
+
+      function getFiltered() {
+        const active = state.reminders.filter(r => !r.completed);
+        const done = state.reminders.filter(r => r.completed);
+        if (state.filter === 'today') {
+          return active.filter(r => !r.date || r.date <= todayStr);
+        }
+        if (state.filter === 'upcoming') {
+          return active.filter(r => r.date && r.date > todayStr);
+        }
+        if (state.filter === 'done') {
+          return done;
+        }
+        return state.reminders.slice().sort((a, b) => Number(a.completed) - Number(b.completed));
+      }
+
+      function render() {
+        const todayFormatted = new Date().toLocaleDateString(undefined, {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric'
+        });
+        el.todayDateLabel.textContent = todayFormatted;
+
+        const active = state.reminders.filter(r => !r.completed);
+        const todayCount = active.filter(r => !r.date || r.date <= todayStr).length;
+        const upcomingCount = active.filter(r => r.date && r.date > todayStr).length;
+        const doneCount = state.reminders.filter(r => r.completed).length;
+
+        el.countToday.textContent = todayCount;
+        el.countUpcoming.textContent = upcomingCount;
+        el.countAll.textContent = state.reminders.length;
+        el.countDone.textContent = doneCount;
+
+        el.summaryText.textContent = todayCount === 1
+          ? '1 reminder for today'
+          : `${todayCount} reminders for today`;
+
+        const labels = { today: 'Today', upcoming: 'Upcoming', all: 'All Reminders', done: 'Completed' };
+        el.listLabel.textContent = labels[state.filter];
+        el.clearDoneBtn.style.display = doneCount > 0 ? 'inline-block' : 'none';
+
+        const items = getFiltered().slice().sort((a, b) => {
+          const da = (a.date || '9999-99-99') + ' ' + (a.time || '23:59');
+          const db = (b.date || '9999-99-99') + ' ' + (b.time || '23:59');
+          return da.localeCompare(db);
+        });
+
+        if (items.length === 0) {
+          el.reminderList.innerHTML = `
+            <div class="empty-state">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m9 12 2 2 4-4"></path></svg>
+              <p class="empty-title">All clear</p>
+              <p class="empty-sub">Nothing waiting in ${labels[state.filter].toLowerCase()}.</p>
+            </div>`;
+          return;
+        }
+
+        el.reminderList.innerHTML = items.map(r => {
+          const overdue = isOverdue(r);
+          const dateLabel = formatDisplayDate(r.date);
+          const timeLabel = formatDisplayTime(r.time);
+          const whenStr = [dateLabel, timeLabel].filter(Boolean).join(' · ');
+          const tagName = r.tag ? r.tag.charAt(0).toUpperCase() + r.tag.slice(1) : 'Personal';
+
+          return `
+            <article class="reminder-card ${r.completed ? 'completed' : ''}" data-id="${r.id}">
+              <button class="check-circle" data-action="toggle" type="button" aria-label="Mark ${escapeHtml(r.title)} complete">
+                ${r.completed ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+              </button>
+              <div class="reminder-body">
+                <p class="reminder-title">${escapeHtml(r.title)}</p>
+                <div class="reminder-details">
+                  ${whenStr ? `<span class="detail-badge ${overdue ? 'overdue' : ''}">${escapeHtml(whenStr)}</span>` : ''}
+                  <span class="detail-badge"><span class="tag-dot" style="background:${tagColors[r.tag] || tagColors.personal}"></span>${escapeHtml(tagName)}</span>
+                  ${r.repeat && r.repeat !== 'none' ? `<span class="detail-badge">↻ ${escapeHtml(r.repeat)}</span>` : ''}
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="mini-btn" data-action="edit" type="button" aria-label="Edit">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                </button>
+                <button class="mini-btn delete" data-action="delete" type="button" aria-label="Delete">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      el.composerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = el.titleInput.value.trim();
+        if (!title) return;
+        const newReminder = {
+          id: 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          title,
+          date: el.dateInput.value || todayStr,
+          time: el.timeInput.value || '',
+          tag: el.tagInput.value,
+          repeat: el.repeatInput.value,
+          completed: false,
+          alerted: false
+        };
+        state.reminders.unshift(newReminder);
+        saveState();
+        el.titleInput.value = '';
+        el.timeInput.value = '';
+        playChime();
+        showToast('Reminder added');
+        render();
+      });
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.filter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      el.reminderList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const card = btn.closest('.reminder-card');
+        if (!card) return;
+        const id = card.dataset.id;
+        const idx = state.reminders.findIndex(r => r.id === id);
+        if (idx === -1) return;
+        const action = btn.dataset.action;
+
+        if (action === 'toggle') {
+          const item = state.reminders[idx];
+          item.completed = !item.completed;
+          playChime();
+          if (item.completed && item.repeat && item.repeat !== 'none') {
+            const nextDate = addDays(item.date || todayStr, item.repeat === 'daily' ? 1 : 7);
+            state.reminders.push({
+              ...item,
+              id: 'r_' + Date.now().toString(36),
+              date: nextDate,
+              completed: false,
+              alerted: false
+            });
+            showToast(`Completed · Next scheduled for ${formatDisplayDate(nextDate)}`);
+          }
+          saveState();
+          render();
+        } else if (action === 'delete') {
+          state.reminders.splice(idx, 1);
+          saveState();
+          showToast('Reminder removed');
+          render();
+        } else if (action === 'edit') {
+          const item = state.reminders[idx];
+          state.editingId = id;
+          el.editTitle.value = item.title;
+          el.editDate.value = item.date || '';
+          el.editTime.value = item.time || '';
+          el.editTag.value = item.tag || 'personal';
+          el.editRepeat.value = item.repeat || 'none';
+          el.editModalBackdrop.classList.add('open');
+          el.editTitle.focus();
+        }
+      });
+
+      el.editForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = state.reminders.find(r => r.id === state.editingId);
+        if (item) {
+          item.title = el.editTitle.value.trim() || item.title;
+          item.date = el.editDate.value;
+          item.time = el.editTime.value;
+          item.tag = el.editTag.value;
+          item.repeat = el.editRepeat.value;
+          item.alerted = false;
+          saveState();
+          render();
+          showToast('Reminder updated');
+        }
+        el.editModalBackdrop.classList.remove('open');
+        state.editingId = null;
+      });
+
+      el.cancelEditBtn.addEventListener('click', () => {
+        el.editModalBackdrop.classList.remove('open');
+        state.editingId = null;
+      });
+
+      el.editModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.editModalBackdrop) {
+          el.editModalBackdrop.classList.remove('open');
+          state.editingId = null;
+        }
+      });
+
+      el.clearDoneBtn.addEventListener('click', () => {
+        state.reminders = state.reminders.filter(r => !r.completed);
+        saveState();
+        showToast('Cleared completed reminders');
+        render();
+      });
+
+      el.themeToggleBtn.addEventListener('click', () => {
+        state.prefs.theme = state.prefs.theme === 'light' ? 'dark' : 'light';
+        savePrefs();
+        applyTheme();
+      });
+
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.prefs.sound = !state.prefs.sound;
+        savePrefs();
+        applyTheme();
+        showToast(state.prefs.sound ? 'Chime enabled' : 'Chime muted');
+      });
+
+      el.notifyBtn.addEventListener('click', async () => {
+        if (!('Notification' in window)) {
+          showToast('In-app alerts active');
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            el.notifyBtn.classList.add('active');
+            showToast('Notifications enabled');
+          } else {
+            showToast('In-app alerts active');
+          }
+        } catch (e) {
+          showToast('In-app alerts active');
+        }
+      });
+
+      function checkDueReminders() {
+        const now = new Date();
+        const nowDate = getLocalDateStr(0);
+        const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        let changed = false;
+        state.reminders.forEach(r => {
+          if (!r.completed && !r.alerted && r.date === nowDate && r.time === nowTime) {
+            r.alerted = true;
+            changed = true;
+            playChime();
+            showToast(`Reminder: ${r.title}`);
+            try {
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Quiet Reminder', { body: r.title });
+              }
+            } catch (e) {}
+          }
+        });
+        if (changed) saveState();
+      }
+
+      setInterval(checkDueReminders, 15000);
+      applyTheme();
+      render();
+    })();
+  </script>
+</body>
+</html>
